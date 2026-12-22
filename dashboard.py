@@ -30,7 +30,7 @@ BLACK, DARK, MID, LIGHT, WHITE = 0, 70, 140, 215, 255
 DEFAULTS = {
     "language": "ru",
     "timezone": "Europe/Kyiv",
-    "screen": {"width": 758, "height": 1024, "rotate": 0},
+    "screen": {"width": 758, "height": 1024, "rotate": 0, "top_inset": 36},
     "weather": {"city": "Kyiv", "display_name": None, "latitude": None, "longitude": None,
                 "model": "icon_seamless"},
     "yasno": {"region_id": 25, "dso_id": 902},
@@ -697,8 +697,10 @@ def draw_group(d, x, y, w, u, g, data, now_min, T):
         d.text((x, ry), T[key], font=f_l, fill=BLACK, anchor="la")
         lx = x + d.textlength(T[key], font=f_l) + 12 * u
         txt = intervals_text(day, T)
-        f_t = fit_font(d, txt, x + w - lx, 19 * u, False, 13 * u)
-        d.text((lx, ry), ellipsize(d, txt, f_t, x + w - lx), font=f_t, fill=DARK, anchor="la")
+        is_times = day["known"] and bool(day["slots"])     # интервалы жирным, статусные фразы обычным
+        f_t = fit_font(d, txt, x + w - lx, 19 * u, is_times, 13 * u)
+        d.text((lx, ry), ellipsize(d, txt, f_t, x + w - lx), font=f_t,
+               fill=(BLACK if is_times else DARK), anchor="la")
         draw_bar(d, x, ry + 31 * u, w, 30 * u, day, now_min if key == "today" else None, T, u)
         ry += 72 * u
     last_bar_bottom = ry - 72 * u + 31 * u + 30 * u
@@ -751,8 +753,11 @@ def render(cfg, wx, outs, errors, now, details=None):
     foot = 30 * s
 
     if ch >= cw:  # портрет: погода сверху, отключения снизу
-        split = (ch - foot) * 0.47
-        draw_weather(d, (0, 0, cw, split), wx, T, now, (details or {}).get("погода"))
+        # сверху оставляем место под строку состояния Kindle (время, Wi-Fi);
+        # top_inset задаётся в единицах при ширине экрана 758 px и масштабируется
+        inset = float(cfg["screen"].get("top_inset", 0)) * s
+        split = inset + (ch - foot) * 0.47
+        draw_weather(d, (0, inset, cw, split), wx, T, now, (details or {}).get("погода"))
         d.line([(16 * s, split), (cw - 16 * s, split)], fill=BLACK, width=max(2, int(3 * s)))
         draw_outages(d, (0, split, cw, ch - foot), outs, cfg, T, now)
     else:         # ландшафт: две колонки
