@@ -691,19 +691,21 @@ def draw_group(d, x, y, w, u, g, data, now_min, T):
             d.text((xr, y + 4 * u), text, font=f_st, fill=BLACK, anchor="ra")
 
     ry = y + 46 * u
+    BAR_H, BAR_DY, STEP = 18 * u, 45 * u, 72 * u     # тонкая полоса, крупные цифры
+    base = 28 * u                                    # базовая линия текста от ry
     for key in ("today", "tomorrow"):
         day = data[key]
-        f_l = font(19 * u, True)
-        d.text((x, ry), T[key], font=f_l, fill=BLACK, anchor="la")
+        f_l = font(20 * u, True)
+        d.text((x, ry + base), T[key], font=f_l, fill=BLACK, anchor="ls")
         lx = x + d.textlength(T[key], font=f_l) + 12 * u
         txt = intervals_text(day, T)
         is_times = day["known"] and bool(day["slots"])     # интервалы жирным, статусные фразы обычным
-        f_t = fit_font(d, txt, x + w - lx, 19 * u, is_times, 13 * u)
-        d.text((lx, ry), ellipsize(d, txt, f_t, x + w - lx), font=f_t,
-               fill=(BLACK if is_times else DARK), anchor="la")
-        draw_bar(d, x, ry + 31 * u, w, 30 * u, day, now_min if key == "today" else None, T, u)
-        ry += 72 * u
-    last_bar_bottom = ry - 72 * u + 31 * u + 30 * u
+        f_t = fit_font(d, txt, x + w - lx, (28 if is_times else 20) * u, is_times, 13 * u)
+        d.text((lx, ry + base), ellipsize(d, txt, f_t, x + w - lx), font=f_t,
+               fill=(BLACK if is_times else DARK), anchor="ls")
+        draw_bar(d, x, ry + BAR_DY, w, BAR_H, day, now_min if key == "today" else None, T, u)
+        ry += STEP
+    last_bar_bottom = ry - STEP + BAR_DY + BAR_H
     f_tick = font(15 * u)
     for hr in range(0, 25, 3):
         d.text((x + w * hr / 24, last_bar_bottom + 7 * u), str(hr), font=f_tick, fill=DARK, anchor="ma")
